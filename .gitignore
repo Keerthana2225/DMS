@@ -1,0 +1,10 @@
+
+/backend/venv
+/backend/venv/Lib
+/backend/venv/Lib/site-packages
+/backend/venv/Scripts
+/backend/venv/pyvenv.cfg
+/backend/venv/Include
+/backend/venv/Lib64
+/backend/venv/Scripts
+/backend/venv/pyvenv.cfg
