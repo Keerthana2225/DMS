@@ -1,0 +1,80 @@
+[
+  {
+    "category": "General",
+    "value": "Quality",
+    "keywords": [
+      "QM"
+    ]
+  },
+  {
+    "category": "Line Name",
+    "value": "line 1",
+    "keywords": [
+      "LINE 01"
+    ]
+  },
+  {
+    "category": "General",
+    "value": "BTMC aasy",
+    "keywords": [
+      "BOOSTER"
+    ]
+  },
+  {
+    "category": "Section",
+    "value": "BTMC assy",
+    "keywords": [
+      "BOOSTER"
+    ]
+  },
+  {
+    "category": "Module",
+    "value": "Manufacturing",
+    "keywords": [
+      "MFG"
+    ]
+  },
+  {
+    "category": "Document Type",
+    "value": "CLRT",
+    "keywords": [
+      "CLIRT"
+    ]
+  },
+  {
+    "category": "Line Name",
+    "value": "Line 7",
+    "keywords": [
+      "LINE07",
+      "line07"
+    ]
+  },
+  {
+    "category": "Line Name",
+    "value": "Line 4",
+    "keywords": [
+      "line04"
+    ]
+  },
+  {
+    "category": "General",
+    "value": "october",
+    "keywords": [
+      "OCT"
+    ]
+  },
+  {
+    "category": "month",
+    "value": "october add",
+    "keywords": [
+      "OCT"
+    ]
+  },
+  {
+    "category": "line",
+    "value": "OTHERS",
+    "keywords": [
+      "NA"
+    ]
+  }
+]

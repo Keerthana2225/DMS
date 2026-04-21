@@ -63,6 +63,7 @@ export default function App() {
   const [stats, setStats]                 = useState(null);
   const [targetCols, setTargetCols]       = useState([]);
   const [errorMsg, setErrorMsg]           = useState('');
+  const [streamStatus, setStreamStatus]   = useState('');
 
   // Master sheet
   const [isSyncing, setIsSyncing]       = useState(false);
@@ -171,28 +172,65 @@ export default function App() {
   const handleProcessFile = async () => {
     if (!selectedFile) { setErrorMsg('Please select a file first.'); return; }
     setIsProcessing(true);
+    setProcessedData(null);
+    setStreamStatus('Initializing Stream...');
     setErrorMsg('');
     const fd = new FormData();
     fd.append('file', selectedFile);
     try {
       const res = await fetch(`${API}/api/process-excel`, { method: 'POST', body: fd });
-      const data = await res.json();
-      if (res.ok) {
-        setProcessedData(data.preview_data || []);
-        setStats(data.stats || null);
-        setTargetCols(data.target_columns || []);
-        const bytes = atob(data.excel_base64);
-        const arr = new Uint8Array(bytes.length);
-        for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-        const blob = new Blob([arr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        setDownloadLink(URL.createObjectURL(blob));
-        setPage('files');
-      } else {
-        setErrorMsg(`Backend error: ${data.detail || 'Unknown error. Check the server logs.'}`);
+      if (!res.ok) {
+        let errStr = 'Unknown error';
+        try { const errObj = await res.json(); errStr = errObj.detail || errStr; } catch(e){}
+        setErrorMsg(`Backend error: ${errStr}`);
+        setIsProcessing(false);
+        return;
+      }
+      
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let partial = "";
+      
+      // Navigate to 'files' page immediately to watch it populate!
+      setPage('files');
+      
+      while (true) {
+        const { value, done } = await reader.read();
+        if (value) {
+            partial += decoder.decode(value, { stream: true });
+            const lines = partial.split('\n');
+            partial = lines.pop(); // keep last incomplete line
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                try {
+                    const d = JSON.parse(line);
+                    if (d.type === 'progress') {
+                        setStreamStatus(`Mapped ${d.completed} of ${d.total} API chunks... (${Math.round((d.completed/d.total)*100)}%)`);
+                        setProcessedData(prev => {
+                            const combined = [...(prev || []), ...d.new_rows];
+                            // Keep max 100 rows in preview memory to prevent UI freezing
+                            return combined.slice(-100); 
+                        });
+                    } else if (d.type === 'done') {
+                        setStats(d.stats || null);
+                        setTargetCols(d.target_columns || []);
+                        const bytes = atob(d.excel_base64);
+                        const arr = new Uint8Array(bytes.length);
+                        for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+                        const blob = new Blob([arr], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                        setDownloadLink(URL.createObjectURL(blob));
+                        setStreamStatus(''); 
+                        setIsProcessing(false);
+                    }
+                } catch(e) { console.error("JSON parse error on stream", line); }
+            }
+        }
+        if (done) break;
       }
     } catch (err) {
-      setErrorMsg('Cannot connect to the backend. Make sure the FastAPI server is running on port 8000.');
-    } finally { setIsProcessing(false); }
+      setErrorMsg('Cannot connect to the backend.');
+      setIsProcessing(false);
+    }
   };
 
   // ── Smart Discovery ────────────────────────────────────────────────────────
@@ -403,7 +441,7 @@ export default function App() {
                     bg-[#254BA0] hover:bg-[#1a3a7c] text-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isProcessing
-                    ? <><Loader2 size={18} className="animate-spin" /> Processing...</>
+                    ? <><Loader2 size={18} className="animate-spin" /> {streamStatus || 'Processing...'}</>
                     : <><ChevronRight size={18} /> Process File</>}
                 </button>
               </div>
@@ -698,8 +736,9 @@ export default function App() {
                 {processedData ? (
                   <>
                     <div className="px-5 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                      <span className="text-sm font-medium text-slate-600">
-                        Preview — first 50 rows. Download for full dataset.
+                      <span className="text-sm font-medium text-slate-600 flex items-center gap-2">
+                        {isProcessing && <Loader2 size={16} className="animate-spin text-[#254BA0]" />}
+                        {streamStatus ? streamStatus : "Live Preview (Last 100 rows). Download for full dataset."}
                       </span>
                       {downloadLink && (
                         <a
